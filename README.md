@@ -22,10 +22,10 @@ pnpm dev
 ```
 
 - Web: `http://localhost:3000`
-- API: `http://localhost:4000`
-- Health: `http://localhost:4000/health`
+- API: `http://localhost:4100`
+- Health: `http://localhost:4100/health`
 
-The frontend calls `NEXT_PUBLIC_API_URL` when set, otherwise `http://localhost:4000`.
+The frontend calls `NEXT_PUBLIC_API_URL` when set, otherwise `http://localhost:4100`.
 
 ## MVP
 

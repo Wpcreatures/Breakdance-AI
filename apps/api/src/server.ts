@@ -2,7 +2,7 @@ import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { convertDslRoute } from "./routes/convertDsl";
 
-const port = Number(process.env.API_PORT || 4000);
+const port = Number(process.env.API_PORT || 4100);
 const host = process.env.API_HOST || "127.0.0.1";
 const webOrigin = process.env.WEB_ORIGIN || "http://localhost:3000";
 
