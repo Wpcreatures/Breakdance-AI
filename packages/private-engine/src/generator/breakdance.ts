@@ -1,4 +1,4 @@
-﻿import { ELEMENT_CLASSES } from "../dsl/constants";
+import { BREAKPOINTS, ELEMENT_CLASSES } from "../dsl/constants";
 import type { BreakdanceElement, BreakdancePage, DslDocument, DslNode, DslPropValue } from "../types";
 import { buildPadding, normalizeColor, parseBackground, parseUnit, toResponsiveScalar, toResponsiveUnit } from "../styles/values";
 
@@ -54,7 +54,9 @@ function columnsProperties(node: DslNode) {
   if (gap) spacing.column_gap = gap;
   if (Object.keys(spacing).length) design.spacing = spacing;
   const layout: Record<string, unknown> = {};
-  if (typeof node.props.stack === "string") layout.stack_vertically = `breakpoint_${node.props.stack}`;
+  if (typeof node.props.stack === "string") {
+    layout.stack_vertically = BREAKPOINTS[node.props.stack as keyof typeof BREAKPOINTS] || node.props.stack;
+  }
   if (Object.keys(layout).length) design.layout = layout;
   return Object.keys(design).length ? { design } : null;
 }
@@ -178,3 +180,4 @@ export function generateBreakdancePage(doc: DslDocument): BreakdancePage {
   if (!first) throw new Error("DSL document has no root element");
   return { element: buildElement(first, idFactory, 1) };
 }
+

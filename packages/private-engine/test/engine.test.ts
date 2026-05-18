@@ -16,6 +16,10 @@ assert.ok(result.pageJson);
 assert.equal(result.pageJson!.element.data.type, "EssentialElements\\Section");
 const columns = result.pageJson!.element.children[0];
 assert.equal(columns.data.type, "EssentialElements\\Columns");
+assert.equal(
+  (columns.data.properties?.design as { layout?: { stack_vertically?: string } })?.layout?.stack_vertically,
+  "breakpoint_tablet_portrait"
+);
 assert.equal(columns.children[0].data.type, "EssentialElements\\Column");
 assert.equal(columns.children[0]._parentId, columns.id);
 console.log("private-engine tests passed");
