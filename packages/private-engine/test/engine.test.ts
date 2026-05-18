@@ -1,4 +1,4 @@
-﻿import { strict as assert } from "node:assert";
+import { strict as assert } from "node:assert";
 import { convertDsl } from "../src/index";
 
 const dsl = `sec hero bg=grad(135,#0f172a,#2563eb) py=96px py@pp=48px px=24px
@@ -13,9 +13,10 @@ const dsl = `sec hero bg=grad(135,#0f172a,#2563eb) py=96px py@pp=48px px=24px
 const result = convertDsl({ stylingMode: "local_styles", dsl });
 assert.equal(result.ok, true, JSON.stringify(result.validation, null, 2));
 assert.ok(result.pageJson);
-assert.equal(result.pageJson.element.data.type, "EssentialElements\\Section");
-const columns = result.pageJson.element.children[0];
+assert.equal(result.pageJson!.element.data.type, "EssentialElements\\Section");
+const columns = result.pageJson!.element.children[0];
 assert.equal(columns.data.type, "EssentialElements\\Columns");
 assert.equal(columns.children[0].data.type, "EssentialElements\\Column");
 assert.equal(columns.children[0]._parentId, columns.id);
 console.log("private-engine tests passed");
+

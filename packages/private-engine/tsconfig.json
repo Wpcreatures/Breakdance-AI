@@ -1,8 +1,7 @@
-﻿{
+{
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "composite": true,
-    "rootDir": ".",
+    "types": ["node"],
     "paths": {
       "@breakdance-ai/shared": ["../shared/src/index.ts"],
       "@breakdance-ai/schema": ["../schema/src/index.ts"]
