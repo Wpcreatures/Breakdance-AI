@@ -1,4 +1,4 @@
-﻿* {
+* {
   box-sizing: border-box;
 }
 
@@ -40,7 +40,7 @@ select {
 .header {
   display: flex;
   justify-content: space-between;
-  align-items: end;
+  align-items: flex-end;
   gap: 24px;
   margin-bottom: 22px;
 }
@@ -240,3 +240,4 @@ pre {
   .grid { grid-template-columns: 1fr; }
   .panel { min-height: auto; }
 }
+
