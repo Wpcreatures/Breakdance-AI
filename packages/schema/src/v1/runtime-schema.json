@@ -1,0 +1,34 @@
+﻿{
+  "version": "0.1.0",
+  "elements": {
+    "section": "EssentialElements\\Section",
+    "columns": "EssentialElements\\Columns",
+    "column": "EssentialElements\\Column",
+    "heading": "EssentialElements\\Heading",
+    "text": "EssentialElements\\Text",
+    "button": "EssentialElements\\Button",
+    "image": "EssentialElements\\Image"
+  },
+  "aliases": {
+    "sec": "section",
+    "cols": "columns",
+    "col": "column",
+    "h": "heading",
+    "p": "text",
+    "btn": "button",
+    "img": "image"
+  },
+  "breakpoints": {
+    "base": "breakpoint_base",
+    "tl": "breakpoint_tablet_landscape",
+    "tp": "breakpoint_tablet_portrait",
+    "pl": "breakpoint_phone_landscape",
+    "pp": "breakpoint_phone_portrait"
+  },
+  "structure": {
+    "columns": {
+      "allowedDirectChildren": ["column"],
+      "minimumChildren": 1
+    }
+  }
+}
