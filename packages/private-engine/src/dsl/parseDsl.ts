@@ -116,8 +116,15 @@ function parseNode(line: string, sourceLine: number): DslNode {
     }
     if (token.includes("=")) {
       const [key, ...rest] = token.split("=");
-      setProp(node.props, key, rest.join("="));
-      index += 1;
+      const inlineValue = rest.join("=");
+      const nextToken = tokens[index + 1];
+      if (inlineValue === "" && nextToken && nextToken !== "->" && !nextToken.includes("=")) {
+        setProp(node.props, key, nextToken);
+        index += 2;
+      } else {
+        setProp(node.props, key, inlineValue);
+        index += 1;
+      }
       continue;
     }
     if (!node.text && ["heading", "text", "button"].includes(type)) {
