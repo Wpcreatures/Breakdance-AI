@@ -142,6 +142,25 @@ select {
   margin-top: 14px;
 }
 
+.issues {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(251, 113, 133, .28);
+  border-radius: 16px;
+  background: rgba(251, 113, 133, .08);
+  color: #fecdd3;
+}
+
+.issues p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.issues p + p {
+  margin-top: 8px;
+}
+
 button {
   border: 0;
   color: #06121f;
