@@ -1,4 +1,4 @@
-﻿node_modules
+node_modules
 .next
 dist
 coverage
@@ -7,4 +7,4 @@ logs
 .env.local
 *.log
 .DS_Store
-pnpm-lock.yaml
+*.tsbuildinfo
