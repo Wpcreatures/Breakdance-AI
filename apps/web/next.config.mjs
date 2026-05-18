@@ -1,6 +1,6 @@
-﻿/** @type {import('next').NextConfig} */
+/** @type {import('next').NextConfig} */
 const nextConfig = {
-  transpilePackages: ["@breakdance-ai/private-engine", "@breakdance-ai/shared", "@breakdance-ai/schema"]
+  transpilePackages: ["@breakdance-ai/shared"]
 };
 
 export default nextConfig;

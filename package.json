@@ -4,12 +4,15 @@
   "private": true,
   "packageManager": "pnpm@10.33.0",
   "scripts": {
-    "dev": "pnpm --filter @breakdance-ai/web dev",
+    "dev": "concurrently \"pnpm --filter @breakdance-ai/api dev\" \"pnpm --filter @breakdance-ai/web dev\"",
+    "dev:api": "pnpm --filter @breakdance-ai/api dev",
+    "dev:web": "pnpm --filter @breakdance-ai/web dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @breakdance-ai/private-engine test"
   },
   "devDependencies": {
-    "typescript": "^5.6.3"
+    "typescript": "^5.6.3",
+    "concurrently": "^9.1.0"
   }
 }

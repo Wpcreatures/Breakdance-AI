@@ -1,7 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState } from "react";
 import type { ConvertDslResponse, StylingMode } from "@breakdance-ai/shared";
+
+const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 const starterDsl = `sec hero bg=grad(135,#0f172a,#2563eb) py=96px py@pp=48px px=24px
   cols ratio=55/45 gap=48px stack=tp align=center
@@ -159,7 +161,7 @@ export default function HomePage() {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 20000);
     try {
-      const res = await fetch("/api/convert-dsl", {
+      const res = await fetch(`${apiBaseUrl}/convert-dsl`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ stylingMode, dsl }),

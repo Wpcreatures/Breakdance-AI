@@ -1,16 +1,33 @@
-﻿# Architecture Notes
+# Architecture Notes
 
-The product keeps the valuable conversion logic server-side.
+The product uses a hybrid model:
 
-Pipeline:
+```txt
+Browser / Next.js UI
+-> Node/Fastify API
+-> private DSL engine
+-> Breakdance JSON + validation + preview payload
+```
+
+## Boundary Rules
+
+- `apps/web` must not import `@breakdance-ai/private-engine`.
+- `apps/api` is the only runtime app that imports the private engine.
+- `packages/shared` contains safe DTOs only.
+- AI will be added behind the Node API, and AI will produce compact DSL rather than Breakdance JSON directly.
+
+## Current Pipeline
 
 ```txt
 Compact DSL
--> parser
+-> indentation parser
 -> normalized DSL tree
 -> Breakdance JSON generator
 -> validator
--> preview/export payload
+-> API response
+-> frontend JSON output + preview approximation
 ```
 
-The browser never imports `@breakdance-ai/private-engine`.
+## Why Hybrid
+
+Next.js stays focused on UI and SaaS screens. The Node API can later scale separately, run queues, keep AI keys private, enforce usage limits, and protect the generator logic.
