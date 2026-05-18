@@ -23,6 +23,16 @@ type PreviewNode = {
   children: PreviewNode[];
 };
 
+type BreakdancePreviewElement = {
+  id: number;
+  data: {
+    type: string;
+    properties: Record<string, unknown> | null;
+  };
+  children: BreakdancePreviewElement[];
+  _parentId: number;
+};
+
 function firstString(value: unknown): string | undefined {
   if (typeof value === "string") return value;
   if (value && typeof value === "object" && "base" in value) {
@@ -30,6 +40,40 @@ function firstString(value: unknown): string | undefined {
     return typeof base === "string" ? base : undefined;
   }
   return undefined;
+}
+
+function getPath(value: unknown, path: string[]): unknown {
+  let current = value;
+  for (const part of path) {
+    if (!current || typeof current !== "object") return undefined;
+    current = (current as Record<string, unknown>)[part];
+  }
+  return current;
+}
+
+function getBaseUnitStyle(value: unknown): string | undefined {
+  const base = getPath(value, ["breakpoint_base"]);
+  if (base && typeof base === "object" && "style" in base) {
+    const style = (base as { style?: unknown }).style;
+    return typeof style === "string" ? style : undefined;
+  }
+  return undefined;
+}
+
+function getTypographyColor(properties: Record<string, unknown> | null): string | undefined {
+  const color = getPath(properties, ["design", "typography", "color", "breakpoint_base"]);
+  return typeof color === "string" ? color : undefined;
+}
+
+function getTypographySize(properties: Record<string, unknown> | null): string | undefined {
+  return getBaseUnitStyle(getPath(properties, ["design", "typography", "typography", "custom", "customTypography", "fontSize"]));
+}
+
+function backgroundFromBreakdance(properties: Record<string, unknown> | null): string | undefined {
+  const gradient = getPath(properties, ["design", "background", "gradient", "value"]);
+  if (typeof gradient === "string") return gradient;
+  const color = getPath(properties, ["design", "background", "color"]);
+  return typeof color === "string" ? color : undefined;
 }
 
 function gradientFrom(value: unknown) {
@@ -40,24 +84,61 @@ function gradientFrom(value: unknown) {
   return `linear-gradient(${degree || 135}deg, ${start || "#0f172a"}, ${end || "#2563eb"})`;
 }
 
-function PreviewNodeView({ node }: { node: PreviewNode }) {
-  if (node.type === "section") {
-    const background = gradientFrom(node.props.bg) || firstString(node.props.bg) || "#f8fafc";
-    const color = String(background).startsWith("#0") || String(background).includes("#0f") ? "white" : undefined;
-    return <section className="previewSection" style={{ background, color }}>{node.children.map((child, index) => <PreviewNodeView key={index} node={child} />)}</section>;
+function JsonPreviewElement({ element }: { element: BreakdancePreviewElement }) {
+  const type = element.data.type;
+  const properties = element.data.properties;
+
+  if (type === "EssentialElements\\Section") {
+    const background = backgroundFromBreakdance(properties) || "#f8fafc";
+    const color = String(background).startsWith("#0") || String(background).includes("15, 23, 42") ? "white" : undefined;
+    return <section className="previewSection" style={{ background, color }}>{element.children.map(child => <JsonPreviewElement key={child.id} element={child} />)}</section>;
   }
-  if (node.type === "columns") return <div className="previewColumns">{node.children.map((child, index) => <PreviewNodeView key={index} node={child} />)}</div>;
-  if (node.type === "column") return <div>{node.children.map((child, index) => <PreviewNodeView key={index} node={child} />)}</div>;
-  if (node.type === "heading") return <h3 className="previewHeading">{node.text}</h3>;
-  if (node.type === "text") return <p className="previewText">{node.text}</p>;
-  if (node.type === "button") return <span className="previewButton">{node.text}</span>;
-  if (node.type === "image") return <div className="previewImage">{firstString(node.props.alt) || firstString(node.props.src) || "Image"}</div>;
+
+  if (type === "EssentialElements\\Columns") {
+    const widths = element.children.map(child => getPath(child.data.properties, ["design", "size", "width", "number"]));
+    const template = widths.every(width => typeof width === "number")
+      ? widths.map(width => `${width}fr`).join(" ")
+      : undefined;
+    return <div className="previewColumns" style={template ? { gridTemplateColumns: template } : undefined}>{element.children.map(child => <JsonPreviewElement key={child.id} element={child} />)}</div>;
+  }
+
+  if (type === "EssentialElements\\Column") {
+    return <div>{element.children.map(child => <JsonPreviewElement key={child.id} element={child} />)}</div>;
+  }
+
+  if (type === "EssentialElements\\Heading") {
+    const text = getPath(properties, ["content", "content", "text"]);
+    const color = getTypographyColor(properties);
+    const fontSize = getTypographySize(properties);
+    return <h3 className="previewHeading" style={{ color, fontSize }}>{typeof text === "string" ? text : "Heading"}</h3>;
+  }
+
+  if (type === "EssentialElements\\Text") {
+    const text = getPath(properties, ["content", "content", "text"]);
+    const color = getTypographyColor(properties);
+    const fontSize = getTypographySize(properties);
+    return <p className="previewText" style={{ color, fontSize }}>{typeof text === "string" ? text : "Text"}</p>;
+  }
+
+  if (type === "EssentialElements\\Button") {
+    const text = getPath(properties, ["content", "content", "text"]);
+    const background = getPath(properties, ["design", "button", "custom", "background"]);
+    const color = getPath(properties, ["design", "button", "custom", "color"]);
+    return <span className="previewButton" style={{ background: typeof background === "string" ? background : undefined, color: typeof color === "string" ? color : undefined }}>{typeof text === "string" ? text : "Button"}</span>;
+  }
+
+  if (type === "EssentialElements\\Image") {
+    const alt = getPath(properties, ["content", "content", "image", "alt"]);
+    const src = getPath(properties, ["content", "content", "image", "url"]);
+    return <div className="previewImage">{typeof alt === "string" && alt ? alt : typeof src === "string" ? src : "Image"}</div>;
+  }
+
   return null;
 }
 
 function Preview({ response }: { response: ConvertDslResponse | null }) {
-  const nodes = (response?.preview as { children?: PreviewNode[] } | null)?.children || [];
-  return <div className="previewCanvas">{nodes.length ? nodes.map((node, index) => <PreviewNodeView key={index} node={node} />) : <div className="previewSection">Generate a page to see preview.</div>}</div>;
+  const element = (response?.pageJson as { element?: BreakdancePreviewElement } | null)?.element;
+  return <div className="previewCanvas">{element ? <JsonPreviewElement element={element} /> : <div className="previewSection">Generate a page to see preview.</div>}</div>;
 }
 
 export default function HomePage() {
