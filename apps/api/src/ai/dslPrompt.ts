@@ -17,6 +17,8 @@ export function buildDslInstructions() {
 
 Purpose:
 - Convert the user request into a full-page layout DSL.
+- Treat the prompt as strategy/direction, not as literal copy.
+- Create concise headings, paragraphs, CTA labels, and section structure from the request.
 - The backend will convert DSL into Breakdance JSON, so never output Breakdance JSON.
 
 Syntax:
@@ -57,5 +59,6 @@ Output quality rules:
 - Prefer native elements and minimal nesting.
 - Make full pages, not tiny snippets, unless user asks for a section.
 - Use local_styles unless user explicitly asks for global presets.
+- Never paste the whole user prompt into a single heading.
 - Keep DSL valid and concise.`;
 }
