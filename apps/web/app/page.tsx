@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { ConvertDslResponse, StylingMode } from "@breakdance-ai/shared";
+import type { ConvertDslResponse, GenerateAiResponse, StylingMode } from "@breakdance-ai/shared";
 
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4100";
+
+const starterPrompt = "Create a beautiful SaaS homepage hero with two columns, gradient background, strong heading, supporting text, CTA button, and dashboard image.";
 
 const starterDsl = `sec hero bg=grad(135,#0f172a,#2563eb) py=96px py@pp=48px px=24px
   cols ratio=55/45 gap=48px stack=tp align=center
@@ -144,6 +146,7 @@ function Preview({ response }: { response: ConvertDslResponse | null }) {
 }
 
 export default function HomePage() {
+  const [prompt, setPrompt] = useState(starterPrompt);
   const [dsl, setDsl] = useState(starterDsl);
   const [stylingMode, setStylingMode] = useState<StylingMode>("local_styles");
   const [response, setResponse] = useState<ConvertDslResponse | null>(null);
@@ -152,6 +155,48 @@ export default function HomePage() {
   const [elapsedMs, setElapsedMs] = useState<number | null>(null);
 
   const outputJson = useMemo(() => response?.pageJson ? JSON.stringify(response.pageJson, null, 2) : "", [response]);
+
+  async function generateWithAi() {
+    setIsLoading(true);
+    setElapsedMs(null);
+    setStatusMessage("Asking AI for compact DSL...");
+    const startedAt = performance.now();
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 45000);
+    try {
+      const res = await fetch(`${apiBaseUrl}/generate-ai`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stylingMode, prompt }),
+        signal: controller.signal
+      });
+      const json = await res.json() as GenerateAiResponse;
+      if (json.generatedDsl) setDsl(json.generatedDsl);
+      setResponse(json);
+      setStatusMessage(json.ok ? `AI generated DSL via ${json.ai.provider}` : "AI returned validation issues");
+    } catch (error) {
+      const message = error instanceof DOMException && error.name === "AbortError"
+        ? "AI request timed out after 45 seconds."
+        : error instanceof Error
+          ? error.message
+          : "Unknown AI request error";
+      setResponse({
+        ok: false,
+        pageJson: null,
+        globalSettingsJson: null,
+        preview: null,
+        validation: {
+          ok: false,
+          issues: [{ code: "ui.ai_request_failed", message, severity: "error" }]
+        }
+      });
+      setStatusMessage("AI request failed");
+    } finally {
+      window.clearTimeout(timeout);
+      setElapsedMs(Math.round(performance.now() - startedAt));
+      setIsLoading(false);
+    }
+  }
 
   async function generate() {
     setIsLoading(true);
@@ -216,7 +261,7 @@ export default function HomePage() {
         <div>
           <p className="eyebrow">Breakdance AI SaaS Foundation</p>
           <h1>Compact DSL to Breakdance JSON</h1>
-          <p>First milestone: server-side private engine converts manual DSL into pasteable Breakdance page JSON. AI plugs into this pipeline later.</p>
+          <p>AI writes compact DSL, then the private Node engine validates and converts it into pasteable Breakdance page JSON.</p>
         </div>
         <div className={response?.ok ? "statusOk" : response ? "statusBad" : ""}>
           {isLoading ? "Generating..." : statusMessage}
@@ -226,7 +271,7 @@ export default function HomePage() {
 
       <section className="grid">
         <div className="panel">
-          <div className="panelHead"><h2>Prompt / DSL Input</h2></div>
+          <div className="panelHead"><h2>AI Prompt / DSL Input</h2></div>
           <div className="panelBody">
             <label>Styling Mode</label>
             <select value={stylingMode} onChange={event => setStylingMode(event.target.value as StylingMode)}>
@@ -234,11 +279,16 @@ export default function HomePage() {
               <option value="auto_globals">Auto globals stub</option>
               <option value="existing_globals">Existing globals stub</option>
             </select>
+            <label>AI Prompt</label>
+            <textarea className="promptBox" value={prompt} onChange={event => setPrompt(event.target.value)} />
+            <div className="actions">
+              <button onClick={generateWithAi} disabled={isLoading}>{isLoading ? "Working..." : "Generate With AI"}</button>
+            </div>
             <label>Compact DSL</label>
             <textarea value={dsl} onChange={event => setDsl(event.target.value)} />
             <div className="actions">
               <button onClick={generate} disabled={isLoading}>{isLoading ? "Generating..." : "Generate JSON"}</button>
-              <button className="secondary" onClick={() => setDsl(starterDsl)}>Reset</button>
+              <button className="secondary" onClick={() => { setPrompt(starterPrompt); setDsl(starterDsl); }}>Reset</button>
             </div>
             {response?.validation.issues.length ? (
               <div className="issues">

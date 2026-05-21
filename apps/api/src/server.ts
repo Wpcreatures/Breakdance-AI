@@ -1,6 +1,7 @@
-import Fastify from "fastify";
+﻿import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { convertDslRoute } from "./routes/convertDsl";
+import { generateAiRoute } from "./routes/generateAi";
 
 const port = Number(process.env.API_PORT || 4100);
 const host = process.env.API_HOST || "127.0.0.1";
@@ -15,6 +16,7 @@ await app.register(cors, {
 
 app.get("/health", async () => ({ ok: true, service: "breakdance-ai-api" }));
 await app.register(convertDslRoute);
+await app.register(generateAiRoute);
 
 try {
   await app.listen({ port, host });

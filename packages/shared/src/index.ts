@@ -25,3 +25,18 @@ export type ConvertDslResponse = {
   preview: unknown | null;
   validation: ValidationResult;
 };
+
+export type GenerateAiRequest = {
+  prompt: string;
+  stylingMode: StylingMode;
+  existingGlobalSettingsJson?: unknown;
+};
+
+export type GenerateAiResponse = ConvertDslResponse & {
+  generatedDsl: string | null;
+  ai: {
+    provider: "openai" | "fallback";
+    model: string;
+    ms: number;
+  };
+};

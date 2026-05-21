@@ -20,6 +20,9 @@ importers:
       '@breakdance-ai/private-engine':
         specifier: workspace:*
         version: link:../../packages/private-engine
+      '@breakdance-ai/schema':
+        specifier: workspace:*
+        version: link:../../packages/schema
       '@breakdance-ai/shared':
         specifier: workspace:*
         version: link:../../packages/shared

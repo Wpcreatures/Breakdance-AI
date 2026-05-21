@@ -123,7 +123,7 @@ select {
 }
 
 textarea {
-  min-height: 480px;
+  min-height: 370px;
   resize: vertical;
   padding: 16px;
   line-height: 1.55;
@@ -134,6 +134,13 @@ textarea {
 select {
   padding: 12px 14px;
   margin-bottom: 16px;
+}
+
+.promptBox {
+  min-height: 120px;
+  margin-bottom: 0;
+  font-family: inherit;
+  font-size: 14px;
 }
 
 .actions {

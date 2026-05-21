@@ -1,11 +1,22 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "paths": {
-      "@breakdance-ai/shared": ["../../packages/shared/src/index.ts"],
-      "@breakdance-ai/private-engine": ["../../packages/private-engine/src/index.ts"]
+      "@breakdance-ai/shared": [
+        "../../packages/shared/src/index.ts"
+      ],
+      "@breakdance-ai/private-engine": [
+        "../../packages/private-engine/src/index.ts"
+      ],
+      "@breakdance-ai/schema": [
+        "../../packages/schema/src/index.ts"
+      ]
     }
   },
-  "include": ["src/**/*.ts"]
+  "include": [
+    "src/**/*.ts"
+  ]
 }
