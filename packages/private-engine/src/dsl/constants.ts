@@ -1,34 +1,6 @@
-﻿export const BREAKPOINTS = {
-  base: "breakpoint_base",
-  tl: "breakpoint_tablet_landscape",
-  tp: "breakpoint_tablet_portrait",
-  pl: "breakpoint_phone_landscape",
-  pp: "breakpoint_phone_portrait"
-} as const;
+﻿import { runtimeSchema } from "@breakdance-ai/schema";
 
-export const ALIASES: Record<string, string> = {
-  sec: "section",
-  section: "section",
-  cols: "columns",
-  columns: "columns",
-  col: "column",
-  column: "column",
-  h: "heading",
-  heading: "heading",
-  p: "text",
-  text: "text",
-  btn: "button",
-  button: "button",
-  img: "image",
-  image: "image"
-};
-
-export const ELEMENT_CLASSES: Record<string, string> = {
-  section: "EssentialElements\\Section",
-  columns: "EssentialElements\\Columns",
-  column: "EssentialElements\\Column",
-  heading: "EssentialElements\\Heading",
-  text: "EssentialElements\\Text",
-  button: "EssentialElements\\Button",
-  image: "EssentialElements\\Image"
-};
+export const BREAKPOINTS = runtimeSchema.breakpoints as Record<string, string>;
+export const ALIASES = runtimeSchema.aliases as Record<string, string>;
+export const ELEMENT_CLASSES = runtimeSchema.elements as Record<string, string>;
+export const STRUCTURE_RULES = runtimeSchema.structure as Record<string, { allowedDirectChildren?: string[]; minimumChildren?: number }>;

@@ -1,4 +1,5 @@
-﻿import type { BreakdanceElement, BreakdancePage, DslDocument, DslNode } from "../types";
+﻿import { ELEMENT_CLASSES, STRUCTURE_RULES } from "../dsl/constants";
+import type { BreakdanceElement, BreakdancePage, DslDocument, DslNode } from "../types";
 import type { ValidationIssue, ValidationResult } from "@breakdance-ai/shared";
 
 function issue(code: string, message: string, path?: string, severity: "error" | "warning" = "error"): ValidationIssue {
@@ -6,10 +7,16 @@ function issue(code: string, message: string, path?: string, severity: "error" |
 }
 
 function validateDslNode(node: DslNode, path: string, issues: ValidationIssue[]) {
-  if (node.type === "columns") {
-    if (!node.children.length) issues.push(issue("columns.empty", "Columns must contain at least one Column child.", path));
+  const rule = STRUCTURE_RULES[node.type];
+  if (rule?.minimumChildren && node.children.length < rule.minimumChildren) {
+    issues.push(issue("structure.minimum_children", `${node.type} must contain at least ${rule.minimumChildren} child element(s).`, path));
+  }
+  const allowedDslChildren = rule?.allowedDirectChildren;
+  if (allowedDslChildren?.length) {
     node.children.forEach((child, index) => {
-      if (child.type !== "column") issues.push(issue("columns.invalid_child", "Columns may contain only Column children.", `${path}.children[${index}]`));
+      if (!allowedDslChildren.includes(child.type)) {
+        issues.push(issue("structure.invalid_child", `${node.type} may contain only: ${allowedDslChildren.join(", ")}.`, `${path}.children[${index}]`));
+      }
     });
   }
   if (node.type === "column") {
@@ -33,6 +40,10 @@ function walkElement(node: BreakdanceElement, cb: (node: BreakdanceElement) => v
   node.children.forEach(child => walkElement(child, cb));
 }
 
+function classToDslType(className: string): string | undefined {
+  return Object.entries(ELEMENT_CLASSES).find(([, value]) => value === className)?.[0];
+}
+
 export function validateBreakdancePage(page: BreakdancePage): ValidationResult {
   const issues: ValidationIssue[] = [];
   const ids = new Set<number>();
@@ -41,10 +52,14 @@ export function validateBreakdancePage(page: BreakdancePage): ValidationResult {
     ids.add(node.id);
     if (!node.data?.type) issues.push(issue("json.missing_type", `Element ${node.id} is missing data.type.`));
     if (!Array.isArray(node.children)) issues.push(issue("json.children_not_array", `Element ${node.id} children must be an array.`));
-    if (node.data.type === "EssentialElements\\Columns") {
+    const dslType = classToDslType(node.data.type);
+    const rule = dslType ? STRUCTURE_RULES[dslType] : undefined;
+    const allowedJsonChildren = rule?.allowedDirectChildren;
+    if (allowedJsonChildren?.length) {
       node.children.forEach(child => {
-        if (child.data.type !== "EssentialElements\\Column") {
-          issues.push(issue("json.columns.invalid_child", "Columns may contain only Column children."));
+        const childType = classToDslType(child.data.type);
+        if (!childType || !allowedJsonChildren.includes(childType)) {
+          issues.push(issue("json.structure.invalid_child", `${dslType} may contain only: ${allowedJsonChildren.join(", ")}.`));
         }
       });
     }

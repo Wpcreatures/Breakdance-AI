@@ -127,7 +127,7 @@ function parseNode(line: string, sourceLine: number): DslNode {
       }
       continue;
     }
-    if (!node.text && ["heading", "text", "button"].includes(type)) {
+    if (!node.text && (type !== "section" || node.role)) {
       node.text = token;
       index += 1;
       continue;

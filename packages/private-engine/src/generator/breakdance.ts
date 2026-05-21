@@ -148,6 +148,17 @@ function imageProperties(node: DslNode) {
   };
 }
 
+function genericProperties(node: DslNode) {
+  const content: Record<string, unknown> = {};
+  if (node.text) content.text = node.text;
+  if (node.href) content.link = { type: "url", url: node.href, openInNewTab: false };
+  for (const [key, value] of Object.entries(node.props)) {
+    if (["src", "alt"].includes(key)) continue;
+    content[key] = value;
+  }
+  return Object.keys(content).length ? { content: { content } } : null;
+}
+
 function ratioFor(columns: DslNode): number[] {
   const ratio = columns.props.ratio;
   if (typeof ratio !== "string") return [];
@@ -167,6 +178,7 @@ function buildElement(node: DslNode, idFactory: () => number, parentId: number, 
   if (node.type === "text") properties = textProperties(node);
   if (node.type === "button") properties = buttonProperties(node);
   if (node.type === "image") properties = imageProperties(node);
+  if (properties === null && (node.text || node.href || Object.keys(node.props).length)) properties = genericProperties(node);
 
   const widths = node.type === "columns" ? ratioFor(node) : [];
   const children = node.children.map((child, index) => buildElement(child, idFactory, id, widths[index]));
