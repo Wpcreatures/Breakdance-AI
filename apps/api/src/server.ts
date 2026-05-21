@@ -1,4 +1,5 @@
-﻿import Fastify from "fastify";
+﻿import "dotenv/config";
+import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { convertDslRoute } from "./routes/convertDsl";
 import { generateAiRoute } from "./routes/generateAi";
@@ -14,7 +15,7 @@ await app.register(cors, {
   methods: ["GET", "POST", "OPTIONS"]
 });
 
-app.get("/health", async () => ({ ok: true, service: "breakdance-ai-api" }));
+app.get("/health", async () => ({ ok: true, service: "breakdance-ai-api", aiConfigured: Boolean(process.env.OPENAI_API_KEY) }));
 await app.register(convertDslRoute);
 await app.register(generateAiRoute);
 

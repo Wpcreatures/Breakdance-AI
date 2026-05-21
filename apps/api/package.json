@@ -13,15 +13,16 @@
   },
   "dependencies": {
     "@breakdance-ai/private-engine": "workspace:*",
+    "@breakdance-ai/schema": "workspace:*",
     "@breakdance-ai/shared": "workspace:*",
     "@fastify/cors": "^10.0.1",
-    "fastify": "^5.2.1",
-    "@breakdance-ai/schema": "workspace:*"
+    "dotenv": "^17.4.2",
+    "fastify": "^5.2.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.1",
+    "cross-env": "^7.0.3",
     "tsx": "^4.19.2",
-    "typescript": "^5.6.3",
-    "cross-env": "^7.0.3"
+    "typescript": "^5.6.3"
   }
 }
