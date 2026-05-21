@@ -35,7 +35,7 @@ export type GenerateAiRequest = {
 export type GenerateAiResponse = ConvertDslResponse & {
   generatedDsl: string | null;
   ai: {
-    provider: "openai" | "fallback";
+    provider: "openai" | "groq" | "openrouter" | "fallback";
     model: string;
     ms: number;
   };

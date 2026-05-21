@@ -1,12 +1,17 @@
 ﻿import { buildDslInstructions } from "./dslPrompt";
 
+export type AiProvider = "openai" | "groq" | "openrouter" | "fallback";
+
 export type AiDslResult = {
   dsl: string;
-  provider: "openai" | "fallback";
+  provider: AiProvider;
   model: string;
   ms: number;
 };
 
+type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
+type ChatChoice = { message?: { content?: string } };
+type ChatCompletionBody = { choices?: ChatChoice[]; error?: { message?: string } };
 type OpenAiTextContent = { type?: string; text?: string };
 type OpenAiOutputItem = { type?: string; content?: OpenAiTextContent[] };
 type OpenAiResponseBody = { output_text?: string; output?: OpenAiOutputItem[]; error?: { message?: string } };
@@ -19,6 +24,19 @@ type PromptIntent = {
   cta: string;
   visual: string;
   colors: [string, string];
+};
+
+type AiConfig = {
+  provider: AiProvider;
+  apiKey?: string;
+  model: string;
+  baseUrl: string;
+};
+
+const providerDefaults: Record<Exclude<AiProvider, "fallback">, { model: string; baseUrl: string }> = {
+  openai: { model: "gpt-5-mini", baseUrl: "https://api.openai.com/v1" },
+  groq: { model: "llama-3.3-70b-versatile", baseUrl: "https://api.groq.com/openai/v1" },
+  openrouter: { model: "openrouter/free", baseUrl: "https://openrouter.ai/api/v1" }
 };
 
 const industryPatterns: Array<{ pattern: RegExp; industry: string; noun: string; visual: string; colors: [string, string] }> = [
@@ -34,6 +52,27 @@ const industryPatterns: Array<{ pattern: RegExp; industry: string; noun: string;
   { pattern: /portfolio|personal|resume|designer|developer/i, industry: "personal portfolio", noun: "visitors", visual: "Portfolio showcase preview", colors: ["#111827", "#ec4899"] }
 ];
 
+function normalizeProvider(value?: string): AiProvider {
+  const normalized = value?.trim().toLowerCase();
+  if (normalized === "groq" || normalized === "openrouter" || normalized === "openai") return normalized;
+  return "openai";
+}
+
+function getProviderConfig(): AiConfig {
+  const provider = normalizeProvider(process.env.AI_PROVIDER || process.env.LLM_PROVIDER);
+  if (provider === "fallback") {
+    return { provider, model: "local-template", baseUrl: "" };
+  }
+  const defaults = providerDefaults[provider];
+  const apiKey = process.env.AI_API_KEY || process.env.LLM_API_KEY || process.env[`${provider.toUpperCase()}_API_KEY`] || process.env.OPENAI_API_KEY;
+  return {
+    provider,
+    apiKey,
+    model: process.env.AI_MODEL || process.env.LLM_MODEL || process.env.OPENAI_MODEL || defaults.model,
+    baseUrl: (process.env.AI_BASE_URL || process.env.LLM_BASE_URL || defaults.baseUrl).replace(/\/$/, "")
+  };
+}
+
 function cleanDsl(text: string) {
   return text
     .replace(/^```(?:dsl)?/i, "")
@@ -41,7 +80,7 @@ function cleanDsl(text: string) {
     .trim();
 }
 
-function textFromResponse(body: OpenAiResponseBody) {
+function responseText(body: OpenAiResponseBody) {
   if (typeof body.output_text === "string") return body.output_text;
   const parts: string[] = [];
   for (const item of body.output || []) {
@@ -50,6 +89,10 @@ function textFromResponse(body: OpenAiResponseBody) {
     }
   }
   return parts.join("\n");
+}
+
+function chatText(body: ChatCompletionBody) {
+  return body.choices?.map(choice => choice.message?.content || "").filter(Boolean).join("\n") || "";
 }
 
 function extractQuotedText(prompt: string) {
@@ -95,35 +138,67 @@ function fallbackDsl(prompt: string) {
       img placeholder:dashboard alt="${escapeText(intent.visual)}" radius=28px shadow=xl`;
 }
 
-export async function generateDslWithAi(prompt: string): Promise<AiDslResult> {
-  const startedAt = performance.now();
-  const apiKey = process.env.OPENAI_API_KEY;
-  const model = process.env.OPENAI_MODEL || "gpt-5-mini";
+function userPrompt(prompt: string) {
+  return `Interpret this as layout/content/design direction. Do not paste the full request into one heading. Create concise website copy from it.\n\nUser request:\n${prompt}`;
+}
 
-  if (!apiKey) {
-    return { dsl: fallbackDsl(prompt), provider: "fallback", model: "local-template", ms: Math.round(performance.now() - startedAt) };
-  }
-
-  const response = await fetch("https://api.openai.com/v1/responses", {
+async function callOpenAiResponses(config: AiConfig, prompt: string) {
+  const response = await fetch(`${config.baseUrl}/responses`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`
+      Authorization: `Bearer ${config.apiKey}`
     },
     body: JSON.stringify({
-      model,
+      model: config.model,
       instructions: buildDslInstructions(),
-      input: `Interpret this as layout/content/design direction. Do not paste the full request into one heading. Create concise website copy from it.\n\nUser request:\n${prompt}`,
+      input: userPrompt(prompt),
       max_output_tokens: 1200
     })
   });
-
   const body = await response.json() as OpenAiResponseBody;
-  if (!response.ok) {
-    throw new Error(body.error?.message || `OpenAI request failed with status ${response.status}`);
+  if (!response.ok) throw new Error(body.error?.message || `${config.provider} request failed with status ${response.status}`);
+  return responseText(body);
+}
+
+async function callChatCompletions(config: AiConfig, prompt: string) {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${config.apiKey}`
+  };
+  if (config.provider === "openrouter") {
+    headers["HTTP-Referer"] = process.env.OPENROUTER_SITE_URL || "http://localhost:3000";
+    headers["X-Title"] = process.env.OPENROUTER_APP_NAME || "Breakdance AI";
   }
 
-  const dsl = cleanDsl(textFromResponse(body));
-  if (!dsl) throw new Error("AI returned an empty DSL response.");
-  return { dsl, provider: "openai", model, ms: Math.round(performance.now() - startedAt) };
+  const messages: ChatMessage[] = [
+    { role: "system", content: buildDslInstructions() },
+    { role: "user", content: userPrompt(prompt) }
+  ];
+
+  const response = await fetch(`${config.baseUrl}/chat/completions`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ model: config.model, messages, temperature: 0.35, max_tokens: 1200 })
+  });
+  const body = await response.json() as ChatCompletionBody;
+  if (!response.ok) throw new Error(body.error?.message || `${config.provider} request failed with status ${response.status}`);
+  return chatText(body);
+}
+
+export async function generateDslWithAi(prompt: string): Promise<AiDslResult> {
+  const startedAt = performance.now();
+  const config = getProviderConfig();
+
+  if (!config.apiKey || config.provider === "fallback") {
+    return { dsl: fallbackDsl(prompt), provider: "fallback", model: "local-template", ms: Math.round(performance.now() - startedAt) };
+  }
+
+  const text = config.provider === "openai"
+    ? await callOpenAiResponses(config, prompt)
+    : await callChatCompletions(config, prompt);
+
+  const dsl = cleanDsl(text);
+  if (!dsl) throw new Error(`${config.provider} returned an empty DSL response.`);
+  return { dsl, provider: config.provider, model: config.model, ms: Math.round(performance.now() - startedAt) };
 }

@@ -1,7 +1,7 @@
 ﻿import type { FastifyInstance } from "fastify";
 import { convertDsl } from "@breakdance-ai/private-engine";
 import type { GenerateAiRequest, GenerateAiResponse } from "@breakdance-ai/shared";
-import { generateDslWithAi } from "../ai/generateDsl";
+import { generateDslWithAi, type AiProvider } from "../ai/generateDsl";
 
 export async function generateAiRoute(app: FastifyInstance) {
   app.post<{ Body: GenerateAiRequest }>("/generate-ai", async (request, reply) => {
@@ -46,7 +46,7 @@ export async function generateAiRoute(app: FastifyInstance) {
         globalSettingsJson: null,
         preview: null,
         generatedDsl: null,
-        ai: { provider: "openai", model: process.env.OPENAI_MODEL || "gpt-5-mini", ms: 0 },
+        ai: { provider: ((process.env.AI_PROVIDER || process.env.LLM_PROVIDER || "openai") as AiProvider), model: process.env.AI_MODEL || process.env.LLM_MODEL || process.env.OPENAI_MODEL || "unknown", ms: 0 },
         validation: {
           ok: false,
           issues: [{ code: "ai.request_failed", message: error instanceof Error ? error.message : "AI generation failed.", severity: "error" }]
