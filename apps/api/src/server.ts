@@ -15,7 +15,7 @@ await app.register(cors, {
   methods: ["GET", "POST", "OPTIONS"]
 });
 
-app.get("/health", async () => ({ ok: true, service: "breakdance-ai-api", aiConfigured: Boolean(process.env.OPENAI_API_KEY) }));
+app.get("/health", async () => ({ ok: true, service: "breakdance-ai-api", aiConfigured: Boolean(process.env.AI_API_KEY || process.env.OPENAI_API_KEY), aiProvider: process.env.AI_PROVIDER || "openai" }));
 await app.register(convertDslRoute);
 await app.register(generateAiRoute);
 

@@ -95,6 +95,23 @@ function chatText(body: ChatCompletionBody) {
   return body.choices?.map(choice => choice.message?.content || "").filter(Boolean).join("\n") || "";
 }
 
+function repairDsl(text: string) {
+  const lines = cleanDsl(text).split(/\r?\n/);
+  const repaired: string[] = [];
+  for (const rawLine of lines) {
+    const line = rawLine.trimEnd();
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const looksLikePropsOnly = /^[a-zA-Z][a-zA-Z0-9_-]*(?:@[a-zA-Z0-9_-]+)?=/.test(trimmed);
+    if (looksLikePropsOnly && repaired.length) {
+      repaired[repaired.length - 1] = `${repaired[repaired.length - 1]} ${trimmed}`;
+      continue;
+    }
+    repaired.push(line);
+  }
+  return repaired.join("\n");
+}
+
 function extractQuotedText(prompt: string) {
   const match = prompt.match(/["“]([^"”]{8,90})["”]/);
   return match?.[1]?.trim();
@@ -198,7 +215,7 @@ export async function generateDslWithAi(prompt: string): Promise<AiDslResult> {
     ? await callOpenAiResponses(config, prompt)
     : await callChatCompletions(config, prompt);
 
-  const dsl = cleanDsl(text);
+  const dsl = repairDsl(text);
   if (!dsl) throw new Error(`${config.provider} returned an empty DSL response.`);
   return { dsl, provider: config.provider, model: config.model, ms: Math.round(performance.now() - startedAt) };
 }
